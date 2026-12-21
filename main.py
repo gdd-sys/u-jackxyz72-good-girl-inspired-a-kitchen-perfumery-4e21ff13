@@ -74,6 +74,19 @@ def parse_grams(entry: str) -> list[Decimal]:
 
 
 def verify(entry: str) -> dict:
+    # Negative controls: the verifier must reject drifted copies.
+    for bad in (entry.replace("0.90g vanilla", "0.99g vanilla"),
+                entry.replace("Patch-test", "Patch test")):
+        try:
+            _verify_once(bad)
+        except AssertionError:
+            pass
+        else:
+            raise AssertionError("negative control was not rejected")
+    return _verify_once(entry)
+
+
+def _verify_once(entry: str) -> dict:
     grams = parse_grams(entry)
     expected_grams = [amount for _, amount, _ in EXPECTED]
     assert grams == expected_grams, f"ingredient grams {grams} != {expected_grams}"
